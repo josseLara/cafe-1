@@ -1,0 +1,410 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============== ENUMS PRIMERO ==============
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Category {
+  coffee
+  alfajores
+  desserts
+  pastries
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  QR
+  TRANSFER
+}
+
+enum SaleStatus {
+  COMPLETED
+  PENDING
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderStatus {
+  PENDING
+  PENDING_PAYMENT
+  CONFIRMED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum MenuItemType {
+  STARTER
+  MAIN
+  DESSERT
+  DRINK
+  EXTRA
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+  FREE_ITEM
+  BUY_X_GET_Y
+}
+
+enum DiscountApplyTo {
+  ALL_PRODUCTS
+  CATEGORY
+  SPECIFIC_PRODUCT
+  DAILY_MENU
+  FULL_MENU
+  HALF_MENU
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+// ============== MODELOS PRINCIPALES ==============
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+}
+
+model Product {
+  id          String       @id @default(cuid())
+  name        String
+  description String
+  price       Float
+  category    Category
+  stock       Int          @default(0)
+  trackStock  Boolean      @default(true)
+  published   Boolean      @default(false)
+  featured    Boolean      @default(false)
+  image       String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  saleItems   SaleItem[]
+  tableOrders TableOrder[]
+  orderItems  OrderItem[]
+  dailyMenuItems DailyMenuItem[]
+  menuDiscounts MenuDiscount[]
+
+  @@index([name])
+  @@index([category])
+  @@index([published])
+}
+
+model Table {
+  id           String       @id @default(cuid())
+  number       Int          @unique
+  name         String
+  status       TableStatus  @default(AVAILABLE)
+  area         String       @default("main")
+  customerName String?
+  waiterName   String?
+  startTime    DateTime?
+  orders       TableOrder[]
+  totalAmount  Float        @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  reservations Reservation[]
+
+  @@index([status])
+  @@index([number])
+}
+
+model TableOrder {
+  id        String   @id @default(cuid())
+  tableId   String
+  table     Table    @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  subtotal  Float
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId])
+  @@index([productId])
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  items         SaleItem[]
+  subtotal      Float
+  tax           Float         @default(0)
+  total         Float
+  paymentMethod PaymentMethod
+  status        SaleStatus    @default(COMPLETED)
+  tableNumber   Int?
+  tableId       String?
+  waiterName    String?
+  customerName  String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([tableId])
+}
+
+model SaleItem {
+  id        String   @id @default(cuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  subtotal  Float
+  createdAt DateTime @default(now())
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  name        String
+  address     String
+  phone       String
+  hours       String
+  lat         Float
+  lng         Float
+  features    String[]
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   Int           @unique @default(autoincrement())
+  customerName  String
+  customerPhone String
+  pickupTime    String
+  branchId      String?
+  branch        Branch?       @relation(fields: [branchId], references: [id])
+  items         OrderItem[]
+  subtotal      Float
+  tax           Float         @default(0)
+  total         Float
+  status        OrderStatus   @default(PENDING)
+  qrCode        String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@index([branchId])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  subtotal  Float
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// ============== MODELOS DE MENÚ DEL DÍA ==============
+
+model DailyMenu {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  isActive     Boolean  @default(true)
+  
+  fullMenuPrice Float @default(10)
+  halfMenuPrice Float @default(0)
+  
+  // ========== DISPONIBILIDAD ==========
+  alwaysAvailable   Boolean   @default(false)  // Si true, el menú está disponible siempre
+  selectionMode     String    @default("specific") // 'specific', 'weekly', 'dateRange'
+  selectedWeekDays  Int[]     @default([])     // Días de semana seleccionados (0=domingo a 6=sábado)
+  selectedDates     DateTime[] @default([])    // Fechas específicas seleccionadas
+  dateRangeStart    DateTime?                   // Fecha inicio de rango
+  dateRangeEnd      DateTime?                   // Fecha fin de rango
+  
+  // Relaciones
+  starters DailyMenuItem[] @relation("starter")
+  mains    DailyMenuItem[] @relation("main")
+  desserts DailyMenuItem[] @relation("dessert")
+  drinks   DailyMenuItem[] @relation("drink")
+  extras   DailyMenuItem[] @relation("extra")
+  
+  discounts MenuDiscount[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([alwaysAvailable])
+  @@index([selectionMode])
+}
+
+model DailyMenuItem {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  price       Float?
+  type        MenuItemType
+  
+  // Relación para Entradas
+  starterMenuId String?
+  starterMenu   DailyMenu? @relation("starter", fields: [starterMenuId], references: [id])
+
+  // Relación para Principales
+  mainMenuId    String?
+  mainMenu      DailyMenu? @relation("main", fields: [mainMenuId], references: [id])
+
+  // Relación para Postres
+  dessertMenuId String?
+  dessertMenu   DailyMenu? @relation("dessert", fields: [dessertMenuId], references: [id])
+
+  // Relación para Bebidas
+  drinkMenuId   String?
+  drinkMenu     DailyMenu? @relation("drink", fields: [drinkMenuId], references: [id])
+
+  // Relación para Extras
+  extraMenuId   String?
+  extraMenu     DailyMenu? @relation("extra", fields: [extraMenuId], references: [id])
+
+  productId   String?
+  product     Product?     @relation(fields: [productId], references: [id])
+  
+  order       Int          @default(0)
+  isAvailable Boolean      @default(true)
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([type])
+}
+
+model MenuDiscount {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  
+  type        DiscountType
+  value       Float
+  
+  applyTo     DiscountApplyTo
+  productId   String?
+  product     Product?    @relation(fields: [productId], references: [id])
+  dailyMenuId String?
+  dailyMenu   DailyMenu?  @relation(fields: [dailyMenuId], references: [id])
+  
+  minPurchase Float?
+  maxDiscount Float?
+  requiresCoupon Boolean @default(false)
+  couponCode  String?     @unique
+  
+  daysOfWeek  Int[]
+  startTime   String?
+  endTime     String?
+  
+  validFrom   DateTime?
+  validUntil  DateTime?
+  
+  usageLimit  Int?
+  usageCount  Int         @default(0)
+  perUserLimit Int?
+  
+  isActive    Boolean     @default(true)
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  usages      DiscountUsage[]
+
+  @@index([isActive])
+  @@index([couponCode])
+}
+
+model Reservation {
+  id                String           @id @default(cuid())
+  reservationNumber String           @unique @default(cuid())
+  
+  customerName  String
+  customerPhone String
+  customerEmail String
+  
+  date          DateTime
+  time          String
+  guests        Int
+  tableId       String?
+  table         Table?         @relation(fields: [tableId], references: [id])
+  
+  status        ReservationStatus @default(PENDING)
+  notes         String?
+  
+  notificationSent Boolean    @default(false)
+  reminderSent     Boolean    @default(false)
+  
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([date])
+  @@index([status])
+  @@index([customerEmail])
+  @@index([reservationNumber])
+}
+
+model DiscountUsage {
+  id          String   @id @default(cuid())
+  discountId  String
+  discount    MenuDiscount @relation(fields: [discountId], references: [id])
+  userId      String?
+  orderId     String?
+  saleId      String?
+  amount      Float
+  usedAt      DateTime @default(now())
+  
+  @@index([discountId])
+  @@index([orderId])
+}
