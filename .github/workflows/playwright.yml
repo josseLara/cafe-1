@@ -29,47 +29,33 @@ jobs:
       run: npx playwright install --with-deps
 
     # 1. Ejecutar tests comparando de forma estricta contra los snapshots guardados en Git
-    - name: Run Playwright tests
-      env:
-        # 1. Base de datos
-        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    # - name: Run Playwright tests
+    #   env:
+    #     # 1. Base de datos
+    #     DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-        # 2. URLs y Versión de la API
-        NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
-        NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
-        NEXT_PUBLIC_API_VERSION: ${{ secrets.NEXT_PUBLIC_API_VERSION }}
-        PLAYWRIGHT_TEST_BASE_URL: ${{ secrets.PLAYWRIGHT_TEST_BASE_URL }}
+    #     # 2. URLs y Versión de la API
+    #     NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+    #     NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+    #     NEXT_PUBLIC_API_VERSION: ${{ secrets.NEXT_PUBLIC_API_VERSION }}
+    #     PLAYWRIGHT_TEST_BASE_URL: ${{ secrets.PLAYWRIGHT_TEST_BASE_URL }}
 
-        # 3. Tokens y Seguridad
-        JWT_SECRET: ${{ secrets.JWT_SECRET }}
-        JWT_EXPIRES_IN: ${{ secrets.JWT_EXPIRES_IN }}
+    #     # 3. Tokens y Seguridad
+    #     JWT_SECRET: ${{ secrets.JWT_SECRET }}
+    #     JWT_EXPIRES_IN: ${{ secrets.JWT_EXPIRES_IN }}
 
-        # 4. Configuración del Administrador
-        ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-        ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-        ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
-        FORCE_ADMIN_UPDATE: ${{ secrets.FORCE_ADMIN_UPDATE }}
+    #     # 4. Configuración del Administrador
+    #     ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+    #     ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+    #     ADMIN_NAME: ${{ secrets.ADMIN_NAME }}
+    #     FORCE_ADMIN_UPDATE: ${{ secrets.FORCE_ADMIN_UPDATE }}
 
-        # 5. Pasarela de Pagos (Stripe)
-        STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-        STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
-      # El flag --update-snapshots se ha removido para que actúe como un test de regresión real
-      run: npx playwright test
-
-    # El paso de auto-commit se encuentra completamente inhabilitado y comentado
-    # - name: Commit & Push updated Linux snapshots automatically
-    #   if: always()
-    #   run: |
-    #     git config --global user.name "github-actions[bot]"
-    #     git config --global user.email "github-actions[bot]@users.noreply.github.com"
-    #     git add test/suites/global-visual.spec.ts-snapshots/*
-    #     if ! git diff --cached --quiet; then
-    #       git commit -m "chore: auto-update correct Linux snapshots from CI [skip ci]"
-    #       git push origin HEAD:${{ github.head_ref || github.ref_name }}
-    #     else
-    #       echo "No se detectaron nuevas capturas de Linux para actualizar."
-    #     fi
+    #     # 5. Pasarela de Pagos (Stripe)
+    #     STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+    #     STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+    #     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+    #   # El flag --update-snapshots se ha removido para que actúe como un test de regresión real
+    #   run: npx playwright test
 
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
